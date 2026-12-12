@@ -1,0 +1,69 @@
+name: Archive compatibility
+description: Report an archive or file format that OpenJD Studio cannot handle correctly.
+title: "[Compatibility]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for problems involving a specific archive or file format, such as JAR, ZIP, WAR, EAR or JMOD.
+        Do not upload proprietary, confidential or personal files. If the file cannot be shared, provide a minimal example or describe its relevant structure.
+  - type: input
+    id: version
+    attributes:
+      label: OpenJD Studio version
+      placeholder: "e.g. 26.12.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: format
+    attributes:
+      label: Archive format
+      options:
+        - JAR
+        - ZIP
+        - WAR
+        - EAR
+        - JMOD
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Archive source
+      description: Identify the tool or process that created the archive, if known. Do not include private download links.
+      placeholder: "e.g. Gradle, Maven, Java JDK"
+    validations:
+      required: false
+  - type: textarea
+    id: issue
+    attributes:
+      label: What does not work?
+      description: Describe what happens when you open, browse, preview or export the archive.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the archive...
+        2. Navigate to...
+        3. Observe...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: What should OpenJD Studio do?
+    validations:
+      required: true
+  - type: textarea
+    id: additional-context
+    attributes:
+      label: Sample structure or additional information
+      description: Include relevant entry names, error messages or a redacted example of the archive structure.
+      render: text
+    validations:
+      required: false
