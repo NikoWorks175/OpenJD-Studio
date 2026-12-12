@@ -1,6 +1,13 @@
 <img width="1280" height="320" alt="bannerJD" src="https://github.com/user-attachments/assets/47be0080-daeb-4344-8d78-0f3f47022476" />
 
 ---
+<p align="center">
+  <img src="https://img.shields.io/github/v/release/NikoWorks175/OpenJD-Studio" />
+  <img src="https://img.shields.io/github/license/NikoWorks175/OpenJD-Studio?logo=apache&logoColor=white" />
+  <img src="https://img.shields.io/badge/Electron-45.7.0-47848F?logo=electron&logoColor=white" />
+</p>
+
+---
 
 OpenJD Studio is a desktop application for browsing and inspecting Java archives. It supports common Java archive formats and provides tools for viewing, editing and examining files contained within them.
 
