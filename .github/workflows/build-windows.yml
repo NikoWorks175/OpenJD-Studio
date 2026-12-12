@@ -1,0 +1,74 @@
+name: Build Windows
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows:
+    name: Build Windows x64
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Download source archive
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          $archive = Join-Path $env:RUNNER_TEMP "openjd-source.zip"
+          $extractDir = Join-Path $env:RUNNER_TEMP "openjd-source"
+
+          Invoke-WebRequest -Uri "https://codeload.github.com/${{ github.repository }}/zip/refs/heads/main" -OutFile $archive
+          Expand-Archive -LiteralPath $archive -DestinationPath $extractDir -Force
+
+          $repoRoot = Get-ChildItem -LiteralPath $extractDir -Directory | Select-Object -First 1
+          if (-not $repoRoot) {
+            throw "The source archive did not contain a repository directory."
+          }
+
+          Get-ChildItem -LiteralPath $repoRoot.FullName -Force | Move-Item -Destination $env:GITHUB_WORKSPACE -Force
+
+          if (-not (Test-Path (Join-Path $env:GITHUB_WORKSPACE "package.json"))) {
+            throw "package.json was not found in the downloaded source."
+          }
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build application
+        run: npm run build
+
+      - name: Package Windows installer
+        run: npx electron-builder --win nsis --x64 --publish never
+
+      - name: Verify installer
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem -Path "release" -Filter "*.exe" -File | Select-Object -First 1
+          if (-not $installer) {
+            throw "Electron Builder did not produce a Windows .exe installer."
+          }
+          Write-Host "Installer created: $($installer.FullName)"
+          Write-Host "Size: $([math]::Round($installer.Length / 1MB, 2)) MB"
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenJD-Studio-Windows-x64
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 30
