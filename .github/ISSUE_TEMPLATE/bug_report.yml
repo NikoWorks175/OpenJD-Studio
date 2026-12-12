@@ -1,0 +1,77 @@
+name: Bug report
+description: Report a reproducible problem in OpenJD Studio.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before submitting, check whether the issue has already been reported.
+        Please include enough information to reproduce the problem. Remove any private data from logs or screenshots.
+  - type: input
+    id: version
+    attributes:
+      label: OpenJD Studio version
+      description: "Use the version shown in the application or in the downloaded package."
+      placeholder: "e.g. 26.12.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: operating-system
+    attributes:
+      label: Operating system
+      options:
+        - macOS
+        - Windows
+        - Linux
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: os-version
+    attributes:
+      label: Operating system version
+      description: Include the version and, if relevant, your system architecture.
+      placeholder: "e.g. macOS 27.0.1, Apple Silicon"
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Describe the problem
+      description: A clear description of what went wrong.
+      placeholder: Describe the behaviour you encountered.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: List the steps needed to reproduce the problem.
+      placeholder: |
+        1. Open...
+        2. Select...
+        3. Observe...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+      description: What did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: What happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs, screenshots or additional information
+      description: Include relevant error messages or attach screenshots. Remove personal information, file paths or other sensitive data where necessary.
+      render: text
+    validations:
+      required: false
