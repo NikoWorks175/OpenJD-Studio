@@ -1,0 +1,38 @@
+name: Feature request
+description: Suggest a specific improvement or new capability.
+title: "[Feature]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the problem the feature would solve. Requests are evaluated based on their usefulness, scope and compatibility with the project.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What are you trying to do, and what limitation are you currently facing?
+      placeholder: Explain the situation in which this feature would be useful.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe how you think OpenJD Studio could address the problem.
+      placeholder: Explain the behaviour or functionality you would like to see.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Have you found another way to achieve the same result?
+    validations:
+      required: false
+  - type: textarea
+    id: additional-context
+    attributes:
+      label: Additional context
+      description: Add examples, screenshots or references that help explain the request.
+    validations:
+      required: false
