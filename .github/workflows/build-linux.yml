@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: linux-build-${{ github.ref }}
@@ -14,7 +14,9 @@ jobs:
   build-linux:
     name: Build Linux x64
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 50
+    env:
+      GH_TOKEN: ${{ github.token }}
 
     steps:
       - name: Check out source
@@ -30,13 +32,29 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Require an existing draft release
+        shell: bash
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          TAG="v${VERSION}"
+
+          DRAFT="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" --jq '.draft' 2>/dev/null || true)"
+
+          if [ "$DRAFT" != "true" ]; then
+            echo "Draft release ${TAG} was not found."
+            echo "Create it on GitHub before running this workflow."
+            exit 1
+          fi
+
+          echo "Publishing build assets into existing draft ${TAG}."
+
       - name: Build application
         run: npm run build
 
-      - name: Package Linux application
-        run: npx electron-builder --linux AppImage deb --x64 --publish never
+      - name: Package Linux application and update metadata
+        run: npx electron-builder --linux AppImage deb --x64 --publish always
 
-      - name: Verify packages
+      - name: Verify packages and update metadata
         shell: bash
         run: |
           test -n "$(find release -maxdepth 1 -type f -name '*.AppImage' -print -quit)" || {
@@ -49,14 +67,17 @@ jobs:
             exit 1
           }
 
-          find release -maxdepth 1 -type f \( -name '*.AppImage' -o -name '*.deb' \) -print
+          test -f "release/latest-linux.yml" || {
+            echo "latest-linux.yml was not generated."
+            exit 1
+          }
 
-      - name: Upload Linux packages
+          find release -maxdepth 1 -type f \( -name '*.AppImage' -o -name '*.deb' -o -name '*.blockmap' -o -name 'latest-linux.yml' \) -print
+
+      - name: Upload Linux build artifact
         uses: actions/upload-artifact@v4
         with:
           name: openjdstudio-linuxx64
-          path: |
-            release/*.AppImage
-            release/*.deb
+          path: release/**
           if-no-files-found: error
           retention-days: 30
