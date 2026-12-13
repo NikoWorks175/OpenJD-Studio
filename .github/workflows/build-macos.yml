@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: macos-build-${{ github.ref }}
@@ -14,7 +14,9 @@ jobs:
   build-macos:
     name: Build macOS ARM64
     runs-on: macos-latest
-    timeout-minutes: 45
+    timeout-minutes: 50
+    env:
+      GH_TOKEN: ${{ github.token }}
 
     steps:
       - name: Check out source
@@ -30,13 +32,29 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Require an existing draft release
+        shell: bash
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          TAG="v${VERSION}"
+
+          DRAFT="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" --jq '.draft' 2>/dev/null || true)"
+
+          if [ "$DRAFT" != "true" ]; then
+            echo "Draft release ${TAG} was not found."
+            echo "Create it on GitHub before running this workflow."
+            exit 1
+          fi
+
+          echo "Publishing build assets into existing draft ${TAG}."
+
       - name: Build application
         run: npm run build
 
-      - name: Package macOS application
-        run: npx electron-builder --mac dmg zip --arm64 --publish never
+      - name: Package macOS application and update metadata
+        run: npx electron-builder --mac dmg zip --arm64 --publish always
 
-      - name: Verify packages
+      - name: Verify packages and update metadata
         shell: bash
         run: |
           test -n "$(find release -maxdepth 1 -type f -name '*.dmg' -print -quit)" || {
@@ -49,14 +67,17 @@ jobs:
             exit 1
           }
 
-          find release -maxdepth 1 -type f \( -name '*.dmg' -o -name '*.zip' \) -print
+          test -f "release/latest-mac.yml" || {
+            echo "latest-mac.yml was not generated."
+            exit 1
+          }
 
-      - name: Upload macOS packages
+          find release -maxdepth 1 -type f \( -name '*.dmg' -o -name '*.zip' -o -name '*.blockmap' -o -name 'latest-mac.yml' \) -print
+
+      - name: Upload macOS build artifact
         uses: actions/upload-artifact@v4
         with:
           name: openjdstudio-macosarm64
-          path: |
-            release/*.dmg
-            release/*.zip
+          path: release/**
           if-no-files-found: error
           retention-days: 30
