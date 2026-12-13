@@ -66,18 +66,23 @@ jobs:
       - name: Require an existing draft release
         shell: bash
         run: |
+          set -euo pipefail
+
           VERSION="$(node -p "require('./package.json').version")"
           TAG="v${VERSION}"
 
-          DRAFT="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" --jq '.draft' 2>/dev/null || true)"
+          RELEASES_JSON="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100")"
+          RELEASE_ID="$(printf '%s' "$RELEASES_JSON" | jq -r --arg tag "$TAG" '.[] | select(.tag_name == $tag and .draft == true) | .id' | head -n 1)"
 
-          if [ "$DRAFT" != "true" ]; then
-            echo "Draft release ${TAG} was not found."
-            echo "Create it on GitHub before running this workflow."
+          if [ -z "$RELEASE_ID" ]; then
+            echo "Draft release with tag '${TAG}' was not found."
+            echo "Draft tags visible to this workflow:"
+            printf '%s' "$RELEASES_JSON" | jq -r '.[] | select(.draft == true) | .tag_name'
             exit 1
           fi
 
-          echo "Publishing build assets into existing draft ${TAG}."
+          echo "Found draft release ${TAG} (ID: ${RELEASE_ID})."
+          echo "Publishing build assets into this draft."
 
       - name: Build application
         run: npm run build
