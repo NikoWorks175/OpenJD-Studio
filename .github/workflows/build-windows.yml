@@ -59,25 +59,35 @@ jobs:
       - name: Require an existing draft release
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
           $version = node -p "require('./package.json').version"
           $tag = "v$version"
-          $uri = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/tags/$tag"
+          $uri = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases?per_page=100"
 
           try {
-            $release = Invoke-RestMethod -Uri $uri -Headers @{
+            $releases = Invoke-RestMethod -Uri $uri -Headers @{
               Authorization = "Bearer $env:GH_TOKEN"
               Accept = "application/vnd.github+json"
               "X-GitHub-Api-Version" = "2022-11-28"
             }
           } catch {
-            throw "Draft release $tag was not found. Create it on GitHub before running this workflow."
+            throw "Unable to list GitHub releases: $($_.Exception.Message)"
           }
 
-          if ($release.draft -ne $true) {
-            throw "Release $tag is not a draft. This workflow only publishes into an existing draft release."
+          $release = @($releases) |
+            Where-Object { $_.tag_name -eq $tag -and $_.draft -eq $true } |
+            Select-Object -First 1
+
+          if (-not $release) {
+            $draftTags = (@($releases) |
+              Where-Object { $_.draft -eq $true } |
+              ForEach-Object { $_.tag_name }) -join ", "
+
+            throw "Draft release with tag '$tag' was not found. Draft tags visible to this workflow: $draftTags"
           }
 
-          Write-Host "Publishing build assets into existing draft $tag."
+          Write-Host "Found draft release $tag (ID: $($release.id))."
+          Write-Host "Publishing build assets into this draft."
 
       - name: Build application
         run: npm run build
