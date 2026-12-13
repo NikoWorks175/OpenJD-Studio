@@ -1,0 +1,62 @@
+name: Build Linux
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-linux:
+    name: Build Linux x64
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build application
+        run: npm run build
+
+      - name: Package Linux application
+        run: npx electron-builder --linux AppImage deb --x64 --publish never
+
+      - name: Verify packages
+        shell: bash
+        run: |
+          test -n "$(find release -maxdepth 1 -type f -name '*.AppImage' -print -quit)" || {
+            echo "No Linux AppImage was produced."
+            exit 1
+          }
+
+          test -n "$(find release -maxdepth 1 -type f -name '*.deb' -print -quit)" || {
+            echo "No Linux DEB package was produced."
+            exit 1
+          }
+
+          find release -maxdepth 1 -type f \( -name '*.AppImage' -o -name '*.deb' \) -print
+
+      - name: Upload Linux packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: openjdstudio-linuxx64
+          path: |
+            release/*.AppImage
+            release/*.deb
+          if-no-files-found: error
+          retention-days: 30
