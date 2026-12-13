@@ -105,10 +105,11 @@ jobs:
 
           find release -maxdepth 1 -type f \( -name '*.AppImage' -o -name '*.deb' -o -name '*.blockmap' -o -name 'latest-linux.yml' \) -print
 
-      - name: Upload Linux build artifact
+      - name: Upload all Linux release files as an artifact
         uses: actions/upload-artifact@v4
         with:
           name: openjdstudio-linuxx64
-          path: release/**
+          path: release/
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
