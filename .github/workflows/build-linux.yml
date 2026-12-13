@@ -20,10 +20,38 @@ jobs:
       GH_TOKEN: ${{ github.token }}
 
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-        with:
-          ref: main
+      - name: Download source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ARCHIVE="$RUNNER_TEMP/openjd-source.zip"
+          EXTRACT_DIR="$RUNNER_TEMP/openjd-source"
+
+          curl --fail --location --retry 3 --silent --show-error \
+            "https://codeload.github.com/${{ github.repository }}/zip/refs/heads/main" \
+            --output "$ARCHIVE"
+
+          mkdir -p "$EXTRACT_DIR"
+          unzip -q "$ARCHIVE" -d "$EXTRACT_DIR"
+
+          SOURCE_DIR="$(find "$EXTRACT_DIR" -mindepth 1 -maxdepth 1 -type d -print -quit)"
+          if [ -z "$SOURCE_DIR" ]; then
+            echo "The source archive did not contain a repository directory."
+            exit 1
+          fi
+
+          cp -R "$SOURCE_DIR"/. "$GITHUB_WORKSPACE"/
+
+          test -f "$GITHUB_WORKSPACE/package.json" || {
+            echo "package.json was not found in the downloaded source."
+            exit 1
+          }
+
+          test -f "$GITHUB_WORKSPACE/package-lock.json" || {
+            echo "package-lock.json was not found in the downloaded source."
+            exit 1
+          }
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
