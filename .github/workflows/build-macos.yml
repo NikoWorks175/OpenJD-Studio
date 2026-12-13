@@ -105,10 +105,11 @@ jobs:
 
           find release -maxdepth 1 -type f \( -name '*.dmg' -o -name '*.zip' -o -name '*.blockmap' -o -name 'latest-mac.yml' \) -print
 
-      - name: Upload macOS build artifact
+      - name: Upload all macOS release files as an artifact
         uses: actions/upload-artifact@v4
         with:
           name: openjdstudio-macosarm64
-          path: release/**
+          path: release/
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
