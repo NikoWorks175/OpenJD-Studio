@@ -103,10 +103,11 @@ jobs:
           Write-Host "Update metadata: $metadata"
           Write-Host "Size: $([math]::Round($installer.Length / 1MB, 2)) MB"
 
-      - name: Upload Windows build artifact
+      - name: Upload all Windows release files as an artifact
         uses: actions/upload-artifact@v4
         with:
           name: openjdstudio-winx64
-          path: release/**
+          path: release/
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
