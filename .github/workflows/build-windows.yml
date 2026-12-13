@@ -20,10 +20,31 @@ jobs:
       GH_TOKEN: ${{ github.token }}
 
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-        with:
-          ref: main
+      - name: Download source archive
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          $archive = Join-Path $env:RUNNER_TEMP "openjd-source.zip"
+          $extractDir = Join-Path $env:RUNNER_TEMP "openjd-source"
+
+          Invoke-WebRequest -Uri "https://codeload.github.com/${{ github.repository }}/zip/refs/heads/main" -OutFile $archive
+          Expand-Archive -LiteralPath $archive -DestinationPath $extractDir -Force
+
+          $repoRoot = Get-ChildItem -LiteralPath $extractDir -Directory | Select-Object -First 1
+          if (-not $repoRoot) {
+            throw "The source archive did not contain a repository directory."
+          }
+
+          Get-ChildItem -LiteralPath $repoRoot.FullName -Force | Move-Item -Destination $env:GITHUB_WORKSPACE -Force
+
+          if (-not (Test-Path (Join-Path $env:GITHUB_WORKSPACE "package.json"))) {
+            throw "package.json was not found in the downloaded source."
+          }
+
+          if (-not (Test-Path (Join-Path $env:GITHUB_WORKSPACE "package-lock.json"))) {
+            throw "package-lock.json was not found in the downloaded source."
+          }
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
