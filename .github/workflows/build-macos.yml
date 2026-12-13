@@ -1,0 +1,62 @@
+name: Build macOS
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-macos:
+    name: Build macOS ARM64
+    runs-on: macos-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build application
+        run: npm run build
+
+      - name: Package macOS application
+        run: npx electron-builder --mac dmg zip --arm64 --publish never
+
+      - name: Verify packages
+        shell: bash
+        run: |
+          test -n "$(find release -maxdepth 1 -type f -name '*.dmg' -print -quit)" || {
+            echo "No macOS DMG was produced."
+            exit 1
+          }
+
+          test -n "$(find release -maxdepth 1 -type f -name '*.zip' -print -quit)" || {
+            echo "No macOS ZIP was produced."
+            exit 1
+          }
+
+          find release -maxdepth 1 -type f \( -name '*.dmg' -o -name '*.zip' \) -print
+
+      - name: Upload macOS packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: openjdstudio-macosarm64
+          path: |
+            release/*.dmg
+            release/*.zip
+          if-no-files-found: error
+          retention-days: 30
