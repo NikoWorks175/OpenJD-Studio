@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: windows-build-${{ github.ref }}
@@ -14,7 +14,9 @@ jobs:
   build-windows:
     name: Build Windows x64
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
 
     steps:
       - name: Download source archive
@@ -49,26 +51,57 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Require an existing draft release
+        shell: pwsh
+        run: |
+          $version = node -p "require('./package.json').version"
+          $tag = "v$version"
+          $uri = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/tags/$tag"
+
+          try {
+            $release = Invoke-RestMethod -Uri $uri -Headers @{
+              Authorization = "Bearer $env:GH_TOKEN"
+              Accept = "application/vnd.github+json"
+              "X-GitHub-Api-Version" = "2022-11-28"
+            }
+          } catch {
+            throw "Draft release $tag was not found. Create it on GitHub before running this workflow."
+          }
+
+          if ($release.draft -ne $true) {
+            throw "Release $tag is not a draft. This workflow only publishes into an existing draft release."
+          }
+
+          Write-Host "Publishing build assets into existing draft $tag."
+
       - name: Build application
         run: npm run build
 
-      - name: Package Windows installer
-        run: npx electron-builder --win nsis --x64 --publish never
+      - name: Package Windows installer and update metadata
+        run: npx electron-builder --win nsis --x64 --publish always
 
-      - name: Verify installer
+      - name: Verify installer and update metadata
         shell: pwsh
         run: |
           $installer = Get-ChildItem -Path "release" -Filter "*.exe" -File | Select-Object -First 1
+          $metadata = Join-Path "release" "latest.yml"
+
           if (-not $installer) {
             throw "Electron Builder did not produce a Windows .exe installer."
           }
-          Write-Host "Installer created: $($installer.FullName)"
+
+          if (-not (Test-Path $metadata)) {
+            throw "latest.yml was not generated."
+          }
+
+          Write-Host "Installer: $($installer.FullName)"
+          Write-Host "Update metadata: $metadata"
           Write-Host "Size: $([math]::Round($installer.Length / 1MB, 2)) MB"
 
-      - name: Upload Windows installer
+      - name: Upload Windows build artifact
         uses: actions/upload-artifact@v4
         with:
           name: openjdstudio-winx64
-          path: release/*.exe
+          path: release/**
           if-no-files-found: error
           retention-days: 30
