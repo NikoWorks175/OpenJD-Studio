@@ -1,7 +1,7 @@
 {
   "name": "openjd-studio",
   "productName": "OpenJD Studio",
-  "version": "26.12.1",
+  "version": "26.12.2",
   "private": true,
   "description": "Java archive exploration and analysis environment",
   "main": "electron/main.cjs",
@@ -47,28 +47,43 @@
       }
     ],
     "win": {
-      "target": ["nsis"]
+      "target": [
+        "nsis"
+      ]
     },
     "mac": {
       "target": [
         {
           "target": "dmg",
-          "arch": ["arm64"]
+          "arch": [
+            "arm64"
+          ]
         },
         {
           "target": "zip",
-          "arch": ["arm64"]
+          "arch": [
+            "arm64"
+          ]
         }
       ],
       "category": "public.app-category.developer-tools"
     },
     "linux": {
-      "target": ["AppImage", "deb"],
+      "target": [
+        "AppImage",
+        "deb"
+      ],
       "category": "Development"
     },
     "nsis": {
       "oneClick": true,
       "perMachine": false
-    }
+    },
+    "extraResources": [
+      {
+        "from": "resources/vineflower-1.12.0.jar",
+        "to": "vineflower/vineflower-1.12.0.jar"
+      }
+    ]
   }
 }

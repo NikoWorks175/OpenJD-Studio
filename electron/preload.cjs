@@ -24,6 +24,12 @@ contextBridge.exposeInMainWorld('openjd', {
             entryPath
         }),
 
+    decompileClass: (name, data) =>
+        ipcRenderer.invoke('class:decompile', {
+            name,
+            data
+        }),
+
     saveAs: defaultName =>
         ipcRenderer.invoke('dialog:save-as', defaultName),
 

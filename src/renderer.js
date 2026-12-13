@@ -36,7 +36,7 @@ self.MonacoEnvironment = {
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
-const APP_VERSION = '26.12.1';
+const APP_VERSION = '26.12.2';
 const $ = selector => document.querySelector(selector);
 
 document.querySelector('#app').innerHTML = `
@@ -993,6 +993,10 @@ function renderText(tab) {
 }
 
 function renderHex(tab) {
+    tab.editor?.dispose();
+    tab.editor = null;
+    tab.view.replaceChildren();
+
     const wrapper = document.createElement('div');
     wrapper.className = 'hex-view';
 
@@ -1006,14 +1010,64 @@ function renderHex(tab) {
     size.className = 'preview-meta';
     size.textContent = formatSize(tab.data.length);
 
-    header.append(label, size);
+    const isClassFile = extensionOf(tab.name) === 'class';
+
+    if (isClassFile) {
+        const controls = document.createElement('div');
+        controls.className = 'preview-controls';
+
+        const decompileButton = makeButton(
+            'code',
+            'Decompile Java bytecode',
+            'Decompile'
+        );
+
+        decompileButton.addEventListener('click', async () => {
+            if (tab.decompiledText) {
+                renderDecompiled(tab);
+                return;
+            }
+
+            decompileButton.disabled = true;
+            setStatus('Decompiling ' + tab.name + '...');
+
+            try {
+                const source = await window.openjd.decompileClass(
+                    tab.name,
+                    tab.data
+                );
+
+                if (!state.tabs.includes(tab)) return;
+
+                tab.decompiledText = source;
+                renderDecompiled(tab);
+
+                if (state.activeTab?.id === tab.id) {
+                    setStatus('Decompiled ' + tab.name);
+                }
+
+            } catch (error) {
+                if (state.tabs.includes(tab)) {
+                    showError('Unable to decompile class', error);
+                }
+            } finally {
+                decompileButton.disabled = false;
+            }
+        });
+
+        controls.append(decompileButton);
+        header.append(label, size, controls);
+
+    } else {
+        header.append(label, size);
+    }
 
     const note = document.createElement('div');
     note.className = 'file-notice';
 
     if (extensionOf(tab.name) === 'class') {
         note.textContent =
-            'Java class bytecode. This Electron build does not yet include the JD-Core engine.';
+            'Java bytecode. Decompile to preview reconstructed Java source. The result stays in memory and is not saved as a .java file.';
     } else {
         note.textContent =
             'Binary preview. The file is displayed as hexadecimal and ASCII data.';
@@ -1036,6 +1090,94 @@ function renderHex(tab) {
     }
 
     tab.view.append(wrapper);
+}
+
+
+function renderDecompiled(tab) {
+    tab.editor?.dispose();
+    tab.editor = null;
+    tab.view.replaceChildren();
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'hex-view';
+
+    const header = document.createElement('div');
+    header.className = 'preview-toolbar';
+
+    const title = document.createElement('span');
+    title.textContent = tab.name.replace(/\.class$/i, '.java');
+
+    const meta = document.createElement('span');
+    meta.className = 'preview-meta';
+    meta.textContent = 'Decompiled in memory · not saved';
+
+    const controls = document.createElement('div');
+    controls.className = 'preview-controls';
+
+    const showHexButton = makeButton(
+        'data_object',
+        'Show original HEX',
+        'Show HEX'
+    );
+
+    showHexButton.addEventListener('click', () => {
+        renderHex(tab);
+    });
+
+    controls.append(showHexButton);
+    header.append(title, meta, controls);
+
+    const container = document.createElement('div');
+    container.className = 'monaco-container';
+    container.style.flex = '1';
+    container.style.minHeight = '0';
+    container.style.height = 'auto';
+
+    wrapper.append(header, container);
+    tab.view.append(wrapper);
+
+    tab.editor = monaco.editor.create(container, {
+        value: tab.decompiledText,
+        language: 'java',
+        theme: state.theme === 'dark'
+            ? 'openjd-dark'
+            : 'openjd-light',
+        readOnly: true,
+        domReadOnly: true,
+        automaticLayout: true,
+        fontFamily: '"SF Mono", Menlo, Monaco, Consolas, monospace',
+        fontSize: 13,
+        lineHeight: 22,
+        minimap: {
+            enabled: true,
+            renderCharacters: false,
+            scale: 0.75
+        },
+        scrollBeyondLastLine: false,
+        renderLineHighlight: 'line',
+        smoothScrolling: true,
+        bracketPairColorization: {
+            enabled: true
+        },
+        guides: {
+            indentation: true,
+            bracketPairs: true
+        },
+        padding: {
+            top: 14,
+            bottom: 18
+        },
+        tabSize: 4,
+        wordWrap: 'off'
+    });
+
+    tab.editor.onDidChangeCursorPosition(event => {
+        $('#status-position').textContent =
+            'Ln ' + event.position.lineNumber +
+            ', Col ' + event.position.column;
+    });
+
+    requestAnimationFrame(() => tab.editor?.layout());
 }
 
 function renderImage(tab) {
@@ -1440,7 +1582,7 @@ function renderDetails(tab) {
         ['Size', formatSize(tab.size)],
         ['Source', tab.source],
         ['Location', tab.path],
-        ['Access', tab.readOnly ? 'Read only' : 'Editable']
+        ['Access', tab.readOnly || extensionOf(tab.name) === 'class' ? 'Read only' : 'Editable']
     ];
 
     for (const [label, value] of rows) {

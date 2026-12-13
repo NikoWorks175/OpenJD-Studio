@@ -16,7 +16,7 @@ const { pathToFileURL } = require('node:url');
 const AdmZip = require('adm-zip');
 const { autoUpdater } = require('electron-updater');
 
-const APP_VERSION = '26.12.1';
+const APP_VERSION = '26.12.2';
 const MAX_FILE_SIZE = 128 * 1024 * 1024;
 const MAX_ARCHIVE_ENTRIES = 60000;
 
@@ -514,3 +514,5 @@ app.on('window-all-closed', () => {
         app.quit();
     }
 });
+
+require('./decompiler.cjs')(ipcMain, assertTrusted);
