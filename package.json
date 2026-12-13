@@ -73,7 +73,10 @@
         "AppImage",
         "deb"
       ],
-      "category": "Development"
+      "category": "Development",
+      "maintainer": "NikoWorks175 <362072556+NikoWorks175@users.noreply.github.com>",
+      "desktopName": "OpenJD Studio",
+      "syncDesktopName": true
     },
     "nsis": {
       "oneClick": true,
@@ -85,5 +88,10 @@
         "to": "vineflower/vineflower-1.12.0.jar"
       }
     ]
-  }
+  },
+  "author": {
+    "name": "NikoWorks175",
+    "email": "362072556+NikoWorks175@users.noreply.github.com"
+  },
+  "homepage": "https://github.com/NikoWorks175/OpenJD-Studio"
 }
