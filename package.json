@@ -10,7 +10,9 @@
     "build": "vite build",
     "start": "electron .",
     "dist": "npm run build && electron-builder --publish never",
-    "release": "npm run build && electron-builder --publish always"
+    "release": "npm run build && electron-builder --publish always",
+    "dist:mac": "npm run build && electron-builder --mac dmg zip --arm64 --publish never",
+    "release:mac": "node scripts/release-macos.cjs"
   },
   "dependencies": {
     "adm-zip": "0.6.1",
