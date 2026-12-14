@@ -24,7 +24,7 @@ jobs:
       contents: write
 
   collect-all-artifacts:
-    name: Collect Windows and Linux files
+    name: Collect Windows and Linux files (macOS is built locally)
     runs-on: ubuntu-latest
     needs:
       - windows
@@ -55,6 +55,26 @@ jobs:
             fi
           done
 
+          test -f "all-platforms/openjdstudio-winx64/latest.yml" || {
+            echo "The Windows artifact is missing latest.yml."
+            exit 1
+          }
+
+          test -f "all-platforms/openjdstudio-linuxx64/latest-linux.yml" || {
+            echo "The Linux artifact is missing latest-linux.yml."
+            exit 1
+          }
+
+          if [ -e "all-platforms/openjdstudio-winx64/latest-linux.yml" ] ||
+             [ -e "all-platforms/openjdstudio-winx64/latest-mac.yml" ] ||
+             [ -e "all-platforms/openjdstudio-linuxx64/latest.yml" ] ||
+             [ -e "all-platforms/openjdstudio-linuxx64/latest-mac.yml" ]; then
+            echo "An update manifest was generated in the wrong platform artifact."
+            exit 1
+          fi
+
+          echo "Windows manifest: all-platforms/openjdstudio-winx64/latest.yml"
+          echo "Linux manifest: all-platforms/openjdstudio-linuxx64/latest-linux.yml"
           echo "Files included in the combined artifact:"
           find all-platforms -type f -print | sort
 
