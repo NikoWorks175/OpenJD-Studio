@@ -75,7 +75,6 @@
       ],
       "category": "Development",
       "maintainer": "NikoWorks175 <362072556+NikoWorks175@users.noreply.github.com>",
-      "desktopName": "OpenJD Studio",
       "syncDesktopName": true
     },
     "nsis": {
@@ -93,5 +92,6 @@
     "name": "NikoWorks175",
     "email": "362072556+NikoWorks175@users.noreply.github.com"
   },
-  "homepage": "https://github.com/NikoWorks175/OpenJD-Studio"
+  "homepage": "https://github.com/NikoWorks175/OpenJD-Studio",
+  "desktopName": "OpenJD Studio"
 }
