@@ -99,32 +99,43 @@ The `dist` script builds the application for the current host platform. Cross-pl
 
 ## Automatic Updates
 
-OpenJD Studio uses `electron-updater` to check for application updates through GitHub Releases.
+OpenJD Studio uses `electron-updater` with GitHub Releases. Electron Builder creates a separate update manifest for each platform:
 
-Electron Builder generates the update metadata and packages required by the updater.
+| Platform | Update manifest |
+| --- | --- |
+| Windows | `latest.yml` |
+| Linux | `latest-linux.yml` |
+| macOS | `latest-mac.yml` |
 
-For automatic updates to work, the corresponding GitHub Release must contain the required metadata and distribution files.
+These filenames are different by design. All three can exist as assets in the same GitHub Release; do not rename them or replace them with one shared filename.
 
-> [!NOTE]
-> macOS automatic updates require a properly signed application. Unsigned builds are intended primarily for local testing and development.
+The release must be published before installed applications can discover it. Draft releases are used while builds are being assembled and are not visible to the updater.
+
+On macOS, the app must be signed with a Developer ID Application certificate for automatic updates to work. Squirrel.Mac installs the update from the ZIP package; the DMG is provided for fresh/manual installation. The app must keep the same Apple Team ID between updates.
 
 ## Release Workflow
 
-The repository uses GitHub Actions to build application packages.
+The **Build All** workflow builds Windows and Linux packages and publishes their platform-specific update metadata to the version-matched draft release.
 
-A release build is triggered by pushing a version tag:
+macOS is built on an Apple Silicon Mac, rather than a hosted GitHub runner:
 
 ```bash
-git tag vX.Y.Z
-git push origin vX.Y.Z
+npm ci
+gh auth login
+npm run release:mac
 ```
 
-The workflow builds the application for the configured platforms and publishes the generated packages to the corresponding GitHub Release.
+The `release:mac` command checks for the matching draft release and a Developer ID Application signing certificate, then builds and uploads the DMG, ZIP and `latest-mac.yml`.
 
-The workflow uses the repository-provided `GITHUB_TOKEN` for release uploads.
+For an unsigned local macOS package that is not intended for automatic updates, run:
 
-> [!TIP]
-> Keep the version in `package.json` consistent with the version tag used for the release.
+```bash
+npm run dist:mac
+```
+
+This creates the DMG and ZIP in `release/` without publishing update metadata or uploading anything to GitHub.
+
+After Windows, Linux and (when available) macOS assets have been added, publish the draft release manually. Keep the version in `package.json` consistent with the draft tag, for example `26.12.2` and `v26.12.2`.
 
 ## Project Structure
 
