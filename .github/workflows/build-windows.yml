@@ -109,6 +109,13 @@ jobs:
             throw "latest.yml was not generated."
           }
 
+          $unexpectedMetadata = @("latest-linux.yml", "latest-mac.yml") |
+            Where-Object { Test-Path (Join-Path "release" $_) }
+
+          if ($unexpectedMetadata.Count -gt 0) {
+            throw "Unexpected non-Windows update metadata found: $($unexpectedMetadata -join ', ')"
+          }
+
           Write-Host "Installer: $($installer.FullName)"
           Write-Host "Update metadata: $metadata"
           Write-Host "Size: $([math]::Round($installer.Length / 1MB, 2)) MB"
