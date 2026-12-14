@@ -31,13 +31,17 @@ function run(command, args) {
 
 function getGitHubToken() {
     const environmentToken = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
+
     if (environmentToken) {
-        return environmentToken.trim();
+        process.env.GH_TOKEN = environmentToken.trim();
+        return process.env.GH_TOKEN;
     }
 
     const result = spawnSync('gh', ['auth', 'token'], { encoding: 'utf8' });
+
     if (result.status === 0 && result.stdout.trim()) {
-        return result.stdout.trim();
+        process.env.GH_TOKEN = result.stdout.trim();
+        return process.env.GH_TOKEN;
     }
 
     fail('GitHub authentication is missing. Run gh auth login or set GH_TOKEN.');
@@ -127,7 +131,7 @@ async function main() {
     if (missingExistingManifests.length > 0) {
         fail(
             `The draft release is missing ${missingExistingManifests.join(', ')}. ` +
-            'Run the Build All workflow first so Windows and Linux assets are uploaded.'
+            'Run the Build Windows and Build Linux workflows first so both platform manifests are uploaded to this draft release.'
         );
     }
 
