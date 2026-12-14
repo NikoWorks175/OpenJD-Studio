@@ -47,24 +47,6 @@ function getGitHubToken() {
     fail('GitHub authentication is missing. Run gh auth login or set GH_TOKEN.');
 }
 
-function requireDeveloperIdCertificate() {
-    const result = spawnSync(
-        'security',
-        ['find-identity', '-v', '-p', 'codesigning'],
-        { encoding: 'utf8' }
-    );
-
-    const details = `${result.stdout || ''}\n${result.stderr || ''}`;
-
-    if (result.status !== 0 || !details.includes('Developer ID Application:')) {
-        fail(
-            'No valid Developer ID Application certificate was found in the macOS keychain. ' +
-            'Automatic macOS updates require a signed app. For an unsigned manual build, ' +
-            'use npm run dist:mac instead.'
-        );
-    }
-}
-
 async function githubJson(url, token) {
     const response = await fetch(url, {
         headers: {
@@ -135,10 +117,12 @@ async function main() {
         );
     }
 
-    requireDeveloperIdCertificate();
+    // This project intentionally builds unsigned macOS packages.
+    // The app checks GitHub Releases and offers the DMG for manual installation.
+    process.env.CSC_IDENTITY_AUTO_DISCOVERY = 'false';
 
     console.log(`[OpenJD macOS release] Found draft ${tag} (ID: ${draft.id}).`);
-    console.log('[OpenJD macOS release] Building and publishing macOS update assets.');
+    console.log('[OpenJD macOS release] Building unsigned macOS packages for manual updates.');
 
     const buildStartedAt = Date.now();
 
