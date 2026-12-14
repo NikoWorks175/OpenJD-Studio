@@ -78,6 +78,35 @@ jobs:
           echo "Files included in the combined artifact:"
           find all-platforms -type f -print | sort
 
+      - name: Verify update manifests coexist in the draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          VERSION="$(node -p "require('./package.json').version")"
+          TAG="v${VERSION}"
+
+          RELEASE_JSON="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" |
+            jq -c --arg tag "$TAG" '[.[] | select(.tag_name == $tag and .draft == true)][0]')"
+
+          if [ -z "$RELEASE_JSON" ] || [ "$RELEASE_JSON" = "null" ]; then
+            echo "Draft release '${TAG}' was not found."
+            exit 1
+          fi
+
+          printf '%s' "$RELEASE_JSON" | jq -e '
+            [.assets[].name] as $assets
+            | ($assets | index("latest.yml")) != null
+              and ($assets | index("latest-linux.yml")) != null
+          ' >/dev/null || {
+            echo "Windows latest.yml and Linux latest-linux.yml must both exist in the same draft release."
+            exit 1
+          }
+
+          echo "Verified latest.yml and latest-linux.yml coexist in draft release ${TAG}."
+
       - name: Upload one combined artifact with Windows and Linux files
         uses: actions/upload-artifact@v4
         with:
