@@ -111,7 +111,7 @@ These filenames are different by design. All three can exist as assets in the sa
 
 The release must be published before installed applications can discover it. Draft releases are used while builds are being assembled and are not visible to the updater.
 
-On macOS, the app must be signed with a Developer ID Application certificate for automatic updates to work. Squirrel.Mac installs the update from the ZIP package; the DMG is provided for fresh/manual installation. The app must keep the same Apple Team ID between updates.
+macOS builds are intentionally unsigned. Because Squirrel.Mac requires a signed app, OpenJD Studio uses a separate manual update flow on macOS: it checks the latest published GitHub Release, detects a newer Apple Silicon DMG, and offers to open its download URL. The user then quits the app and replaces it from the downloaded DMG. Windows and Linux continue to use `electron-updater` for automatic installation.
 
 ## Release Workflow
 
@@ -128,7 +128,7 @@ gh auth login
 npm run release:mac
 ```
 
-The `release:mac` command checks that the matching draft release already contains `latest.yml` (Windows) and `latest-linux.yml` (Linux). It then builds the macOS DMG and ZIP, generates `latest-mac.yml`, and uploads the macOS files to that same draft release.
+The `release:mac` command checks that the matching draft release already contains `latest.yml` (Windows) and `latest-linux.yml` (Linux). It builds unsigned macOS DMG and ZIP packages without requiring an Apple developer certificate, generates `latest-mac.yml`, and uploads the macOS files to that same draft release.
 
 The three manifests are intentionally different and must remain separate:
 
@@ -136,7 +136,7 @@ The three manifests are intentionally different and must remain separate:
 - Linux: `latest-linux.yml`
 - macOS: `latest-mac.yml`
 
-For macOS automatic updates, the ZIP target is required by Squirrel.Mac. The app must also be signed with a Developer ID Application certificate, and subsequent updates must use the same Apple Team ID.
+The macOS ZIP and `latest-mac.yml` are retained as release assets, but unsigned macOS installations do not use Squirrel.Mac for self-installation. The built-in macOS update check instead offers the published ARM64 DMG for manual replacement. No Apple Developer certificate is required for this workflow.
 
 For a local macOS package without publishing to GitHub, run:
 
@@ -146,7 +146,7 @@ npm run dist:mac
 
 That command creates the DMG and ZIP in `release/`, but does not publish `latest-mac.yml` or upload the files.
 
-After all three platform builds have uploaded their files, publish the draft release manually. Draft releases are not visible to electron-updater. Keep the version in `package.json` consistent with the draft tag, for example `26.12.2` and `v26.12.2`.
+After all three platform builds have uploaded their files, publish the draft release manually. The macOS manual update check only sees published releases. Keep the version in `package.json` consistent with the draft tag, for example `26.12.2` and `v26.12.2`.
 
 ## Project Structure
 
