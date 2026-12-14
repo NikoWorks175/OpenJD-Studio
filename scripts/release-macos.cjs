@@ -118,6 +118,19 @@ async function main() {
     const token = getGitHubToken();
     const draft = await findDraftRelease(token);
 
+    const draftAssetNames = new Set(draft.assets.map(asset => asset.name));
+    const requiredExistingManifests = ['latest.yml', 'latest-linux.yml'];
+    const missingExistingManifests = requiredExistingManifests.filter(
+        name => !draftAssetNames.has(name)
+    );
+
+    if (missingExistingManifests.length > 0) {
+        fail(
+            `The draft release is missing ${missingExistingManifests.join(', ')}. ` +
+            'Run the Build All workflow first so Windows and Linux assets are uploaded.'
+        );
+    }
+
     requireDeveloperIdCertificate();
 
     console.log(`[OpenJD macOS release] Found draft ${tag} (ID: ${draft.id}).`);
@@ -149,18 +162,18 @@ async function main() {
     }
 
     const generatedPackages = files.filter(file => {
-        if (!/\\.(dmg|zip)$/i.test(file)) {
-            return false;
-        }
+        const lowerName = file.toLowerCase();
+        const isMacPackage = lowerName.endsWith('.dmg') || lowerName.endsWith('.zip');
 
-        return fs.statSync(path.join(releaseDirectory, file)).mtimeMs >= buildStartedAt;
+        return isMacPackage &&
+            fs.statSync(path.join(releaseDirectory, file)).mtimeMs >= buildStartedAt;
     });
 
-    if (!generatedPackages.some(file => /\\.dmg$/i.test(file))) {
+    if (!generatedPackages.some(file => file.toLowerCase().endsWith('.dmg'))) {
         fail('The macOS DMG was not generated.');
     }
 
-    if (!generatedPackages.some(file => /\\.zip$/i.test(file))) {
+    if (!generatedPackages.some(file => file.toLowerCase().endsWith('.zip'))) {
         fail('The macOS ZIP required by Squirrel.Mac was not generated.');
     }
 
@@ -170,7 +183,12 @@ async function main() {
     );
 
     const uploadedNames = new Set(updatedDraft.assets.map(asset => asset.name));
-    const requiredAssets = ['latest-mac.yml', ...generatedPackages];
+    const requiredAssets = [
+        'latest.yml',
+        'latest-linux.yml',
+        'latest-mac.yml',
+        ...generatedPackages
+    ];
     const missingAssets = requiredAssets.filter(name => !uploadedNames.has(name));
 
     if (missingAssets.length > 0) {
