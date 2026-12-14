@@ -12,11 +12,12 @@ const {
 
 const path = require('node:path');
 const fs = require('node:fs/promises');
+const { spawnSync } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const AdmZip = require('adm-zip');
 const { autoUpdater } = require('electron-updater');
 
-const APP_VERSION = '26.12.2';
+const APP_VERSION = app.getVersion();
 const MAX_FILE_SIZE = 128 * 1024 * 1024;
 const MAX_ARCHIVE_ENTRIES = 60000;
 
@@ -454,13 +455,60 @@ ipcMain.handle('file:save', async (event, payload) => {
 
 
 
+function hasValidMacUpdateSignature() {
+    if (process.platform !== 'darwin') {
+        return true;
+    }
+
+    const result = spawnSync(
+        'codesign',
+        ['-dv', '--verbose=4', process.execPath],
+        { encoding: 'utf8' }
+    );
+
+    const signatureInfo = `${result.stdout || ''}\n${result.stderr || ''}`;
+
+    return result.status === 0 &&
+        /Authority=Developer ID Application:/.test(signatureInfo) &&
+        /TeamIdentifier=[A-Z0-9]+/.test(signatureInfo);
+}
+
 function initializeAutoUpdater() {
     if (!app.isPackaged || process.argv.includes('--dev')) {
         return;
     }
 
+    if (!hasValidMacUpdateSignature()) {
+        console.warn(
+            '[OpenJD Updater] Automatic updates are disabled because this macOS app ' +
+            'is not signed with a Developer ID Application certificate.'
+        );
+        return;
+    }
+
+    // electron-updater selects the platform manifest automatically:
+    // latest.yml (Windows), latest-linux.yml (Linux), latest-mac.yml (macOS).
     autoUpdater.autoDownload = true;
     autoUpdater.autoInstallOnAppQuit = false;
+    autoUpdater.allowDowngrade = false;
+
+    autoUpdater.on('checking-for-update', () => {
+        console.info(`[OpenJD Updater] Checking for updates (current: ${APP_VERSION}).`);
+    });
+
+    autoUpdater.on('update-available', info => {
+        console.info(`[OpenJD Updater] Update available: ${info.version}.`);
+    });
+
+    autoUpdater.on('update-not-available', () => {
+        console.info('[OpenJD Updater] The application is up to date.');
+    });
+
+    autoUpdater.on('download-progress', progress => {
+        console.info(
+            `[OpenJD Updater] Download progress: ${Math.round(progress.percent)}%.`
+        );
+    });
 
     autoUpdater.on('update-downloaded', async () => {
         const options = {
