@@ -144,6 +144,8 @@ OpenJD-Studio/
 ├── electron/
 │   ├── main.cjs
 │   └── preload.cjs
+├── scripts/
+│   └── release-macos.cjs
 ├── src/
 │   ├── renderer.js
 │   └── style.css
@@ -156,6 +158,7 @@ OpenJD-Studio/
 ```
 
 - `electron/` — Electron main process and preload scripts.
+- `scripts/` — Local release automation for macOS.
 - `src/` — Application interface and renderer logic.
 - `build/` — Application build resources.
 - `dist/` — Compiled frontend output.
