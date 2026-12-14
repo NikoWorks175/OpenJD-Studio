@@ -5,12 +5,6 @@
   <img src="https://img.shields.io/github/v/release/NikoWorks175/OpenJD-Studio" />
   <img src="https://img.shields.io/github/license/NikoWorks175/OpenJD-Studio?logo=apache&logoColor=white" />
   <img src="https://img.shields.io/badge/Electron-45.7.0-47848F?logo=electron&logoColor=white" />
-  <a href="https://github.com/NikoWorks175/OpenJD-Studio/actions/workflows/build-windows.yml">
-    <img src="https://github.com/NikoWorks175/OpenJD-Studio/actions/workflows/build-windows.yml/badge.svg" />
-  </a>
-  <a href="https://github.com/NikoWorks175/OpenJD-Studio/actions/workflows/build-linux.yml">
-    <img src="https://github.com/NikoWorks175/OpenJD-Studio/actions/workflows/build-linux.yml/badge.svg" />
-  </a>
 </p>
 
 ---
