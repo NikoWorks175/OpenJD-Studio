@@ -7,12 +7,12 @@ const {
     dialog,
     ipcMain,
     protocol,
-    net
+    net,
+    shell
 } = require('electron');
 
 const path = require('node:path');
 const fs = require('node:fs/promises');
-const { spawnSync } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const AdmZip = require('adm-zip');
 const { autoUpdater } = require('electron-updater');
@@ -190,6 +190,21 @@ function buildApplicationMenu() {
         {
             label: 'Help',
             submenu: [
+                {
+                    label: 'Check for Updates...',
+                    click: () => {
+                        if (process.platform === 'darwin') {
+                            checkForMacOSUpdate(false).catch(error => {
+                                console.error('[OpenJD Updater] macOS check failed:', error);
+                            });
+                        } else {
+                            autoUpdater.checkForUpdates().catch(error => {
+                                console.error('[OpenJD Updater] Check failed:', error);
+                            });
+                        }
+                    }
+                },
+                { type: 'separator' },
                 {
                     label: 'About OpenJD Studio',
                     click: () => sendMenuAction('about')
@@ -455,22 +470,134 @@ ipcMain.handle('file:save', async (event, payload) => {
 
 
 
-function hasValidMacUpdateSignature() {
-    if (process.platform !== 'darwin') {
-        return true;
+function compareReleaseVersions(left, right) {
+    const parse = value => {
+        const match = /^v?(\\d+(?:\\.\\d+){1,3})(?:[-+].*)?$/i.exec(String(value));
+
+        if (!match) {
+            return null;
+        }
+
+        return match[1].split('.').map(part => Number.parseInt(part, 10));
+    };
+
+    const leftParts = parse(left);
+    const rightParts = parse(right);
+
+    if (!leftParts || !rightParts) {
+        return null;
     }
 
-    const result = spawnSync(
-        'codesign',
-        ['-dv', '--verbose=4', process.execPath],
-        { encoding: 'utf8' }
-    );
+    for (let index = 0; index < Math.max(leftParts.length, rightParts.length); index += 1) {
+        const a = leftParts[index] || 0;
+        const b = rightParts[index] || 0;
 
-    const signatureInfo = `${result.stdout || ''}\n${result.stderr || ''}`;
+        if (a !== b) {
+            return a > b ? 1 : -1;
+        }
+    }
 
-    return result.status === 0 &&
-        /Authority=Developer ID Application:/.test(signatureInfo) &&
-        /TeamIdentifier=[A-Z0-9]+/.test(signatureInfo);
+    return 0;
+}
+
+let macUpdateCheckRunning = false;
+
+async function checkForMacOSUpdate(silent = true) {
+    if (macUpdateCheckRunning) {
+        return;
+    }
+
+    macUpdateCheckRunning = true;
+
+    try {
+        const response = await fetch(
+            'https://api.github.com/repos/NikoWorks175/OpenJD-Studio/releases/latest',
+            {
+                headers: {
+                    Accept: 'application/vnd.github+json',
+                    'X-GitHub-Api-Version': '2022-11-28',
+                    'User-Agent': 'OpenJD-Studio'
+                },
+                signal: AbortSignal.timeout(15000)
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error(`GitHub returned HTTP ${response.status} while checking releases.`);
+        }
+
+        const release = await response.json();
+        const comparison = compareReleaseVersions(release.tag_name, APP_VERSION);
+
+        if (comparison === null) {
+            throw new Error(`Invalid release tag: ${release.tag_name}`);
+        }
+
+        if (comparison <= 0) {
+            if (!silent) {
+                await dialog.showMessageBox(mainWindow, {
+                    type: 'info',
+                    title: 'No updates available',
+                    message: 'OpenJD Studio is up to date.',
+                    detail: `Installed version: ${APP_VERSION}`,
+                    buttons: ['OK']
+                });
+            }
+
+            return;
+        }
+
+        const macDmg = (release.assets || []).find(asset =>
+            typeof asset.name === 'string' &&
+            /\\.dmg$/i.test(asset.name) &&
+            /arm64|aarch64/i.test(asset.name) &&
+            typeof asset.browser_download_url === 'string'
+        );
+
+        if (!macDmg) {
+            if (!silent) {
+                await dialog.showMessageBox(mainWindow, {
+                    type: 'warning',
+                    title: 'macOS package unavailable',
+                    message: `OpenJD Studio ${release.tag_name} is available, but its Apple Silicon DMG was not found.`,
+                    detail: 'Check the GitHub release assets and try again.',
+                    buttons: ['OK']
+                });
+            }
+
+            return;
+        }
+
+        const result = await dialog.showMessageBox(mainWindow, {
+            type: 'info',
+            title: 'Update available',
+            message: `OpenJD Studio ${release.tag_name} is available.`,
+            detail:
+                'This macOS build is unsigned and cannot replace itself automatically. ' +
+                'Download the DMG, quit OpenJD Studio, open the DMG and replace the app in Applications.',
+            buttons: ['Download DMG', 'Later'],
+            defaultId: 0,
+            cancelId: 1
+        });
+
+        if (result.response === 0) {
+            await shell.openExternal(macDmg.browser_download_url);
+        }
+    } catch (error) {
+        console.error('[OpenJD Updater] macOS update check failed:', error);
+
+        if (!silent && mainWindow && !mainWindow.isDestroyed()) {
+            await dialog.showMessageBox(mainWindow, {
+                type: 'error',
+                title: 'Update check failed',
+                message: 'OpenJD Studio could not check for updates.',
+                detail: error.message,
+                buttons: ['OK']
+            });
+        }
+    } finally {
+        macUpdateCheckRunning = false;
+    }
 }
 
 function initializeAutoUpdater() {
@@ -478,16 +605,21 @@ function initializeAutoUpdater() {
         return;
     }
 
-    if (!hasValidMacUpdateSignature()) {
-        console.warn(
-            '[OpenJD Updater] Automatic updates are disabled because this macOS app ' +
-            'is not signed with a Developer ID Application certificate.'
-        );
+    if (process.platform === 'darwin') {
+        // Unsigned macOS builds cannot use Squirrel.Mac auto-install.
+        // Check the latest public GitHub release and offer its ARM64 DMG instead.
+        setTimeout(() => {
+            checkForMacOSUpdate(true);
+        }, 3000);
+
         return;
     }
 
-    // electron-updater selects the platform manifest automatically:
-    // latest.yml (Windows), latest-linux.yml (Linux), latest-mac.yml (macOS).
+    if (process.platform !== 'win32' && process.platform !== 'linux') {
+        return;
+    }
+
+    // electron-updater selects latest.yml on Windows and latest-linux.yml on Linux.
     autoUpdater.autoDownload = true;
     autoUpdater.autoInstallOnAppQuit = false;
     autoUpdater.allowDowngrade = false;
