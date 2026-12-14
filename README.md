@@ -115,27 +115,38 @@ On macOS, the app must be signed with a Developer ID Application certificate for
 
 ## Release Workflow
 
-The **Build All** workflow builds Windows and Linux packages and publishes their platform-specific update metadata to the version-matched draft release.
+Windows and Linux are built by their own GitHub Actions workflows. Run **Build Windows** and **Build Linux** separately; there is no combined build step required.
 
-macOS is built on an Apple Silicon Mac, rather than a hosted GitHub runner:
+Each workflow uploads its installer/packages and its own update manifest to the draft GitHub Release matching the version in `package.json`.
+
+Build macOS locally on an Apple Silicon Mac:
 
 ```bash
+git pull
 npm ci
 gh auth login
 npm run release:mac
 ```
 
-The `release:mac` command checks for the matching draft release and a Developer ID Application signing certificate, then builds and uploads the DMG, ZIP and `latest-mac.yml`.
+The `release:mac` command checks that the matching draft release already contains `latest.yml` (Windows) and `latest-linux.yml` (Linux). It then builds the macOS DMG and ZIP, generates `latest-mac.yml`, and uploads the macOS files to that same draft release.
 
-For an unsigned local macOS package that is not intended for automatic updates, run:
+The three manifests are intentionally different and must remain separate:
+
+- Windows: `latest.yml`
+- Linux: `latest-linux.yml`
+- macOS: `latest-mac.yml`
+
+For macOS automatic updates, the ZIP target is required by Squirrel.Mac. The app must also be signed with a Developer ID Application certificate, and subsequent updates must use the same Apple Team ID.
+
+For a local macOS package without publishing to GitHub, run:
 
 ```bash
 npm run dist:mac
 ```
 
-This creates the DMG and ZIP in `release/` without publishing update metadata or uploading anything to GitHub.
+That command creates the DMG and ZIP in `release/`, but does not publish `latest-mac.yml` or upload the files.
 
-After Windows, Linux and (when available) macOS assets have been added, publish the draft release manually. Keep the version in `package.json` consistent with the draft tag, for example `26.12.2` and `v26.12.2`.
+After all three platform builds have uploaded their files, publish the draft release manually. Draft releases are not visible to electron-updater. Keep the version in `package.json` consistent with the draft tag, for example `26.12.2` and `v26.12.2`.
 
 ## Project Structure
 
