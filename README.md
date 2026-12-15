@@ -1,33 +1,33 @@
- <img width="1280" height="320" alt="bannerJD" src="https://github.com/user-attachments/assets/47be0080-daeb-4344-8d78-0f3f47022476" />
+&#x20;\<img width="1280" height="320" alt="bannerJD" src="[https://github.com/user-attachments/assets/47be0080-daeb-4344-8d78-0f3f47022476](https://github.com/user-attachments/assets/47be0080-daeb-4344-8d78-0f3f47022476)" />
 
 ---
 
-<p align="center">
-  <img src="https://img.shields.io/github/v/release/NikoWorks175/OpenJD-Studio" />
-  <img src="https://img.shields.io/github/license/NikoWorks175/OpenJD-Studio?logo=apache&logoColor=white" />
-  <img src="https://img.shields.io/badge/Electron-45.7.0-47848F?logo=electron&logoColor=white" />
-</p>
+\<p align="center">   \<img src="[https://img.shields.io/github/v/release/NikoWorks175/OpenJD-Studio](https://img.shields.io/github/v/release/NikoWorks175/OpenJD-Studio)" />   \<img src="[https://img.shields.io/github/license/NikoWorks175/OpenJD-Studio?logo=apache&logoColor=white](https://img.shields.io/github/license/NikoWorks175/OpenJD-Studio?logo=apache\&logoColor=white)" />   \<img src="[https://img.shields.io/badge/Electron-45.7.0-47848F?logo=electron&logoColor=white](https://img.shields.io/badge/Electron-45.7.0-47848F?logo=electron\&logoColor=white)" /> \</p>
 
 ---
 
-OpenJD Studio is a desktop application for exploring, inspecting and working with Java archives.
+OpenJD Studio is a desktop application for exploring, inspecting and analyzing Java archives.
 
-It provides a unified interface for browsing archive contents, examining file metadata, viewing resources and editing supported files. Java class files can also be decompiled into readable source code, making it easier to inspect the contents of compiled Java applications and libraries.
+It provides a unified interface for browsing archive contents, examining file metadata, viewing resources and inspecting supported file formats. Java class files can also be decompiled into readable source code, making it easier to examine compiled Java applications and libraries.
 
 OpenJD Studio is designed to bring archive browsing and file inspection together in a single desktop application.
+
+**Files are read-only:** OpenJD Studio allows users to view and inspect archive contents, but does not support modifying files.
 
 ## Features
 
 ### Archive Management
+
 - Open JAR, ZIP, WAR, EAR and JMOD archives.
 - Browse archive contents through a directory tree.
 - Search for files and entries within archives.
 - Open multiple files in separate tabs.
 - View file information and metadata.
-- Save modifications and export files.
+- Export files from archives.
 
 ### File Inspection
-- View and edit supported text files.
+
+- View supported text files.
 - Syntax highlighting powered by Monaco Editor.
 - Decompile Java `.class` files into readable Java source code.
 - Preview images and PDF documents.
@@ -35,9 +35,10 @@ OpenJD Studio is designed to bring archive browsing and file inspection together
 - Inspect binary data in hexadecimal and ASCII formats.
 
 ### Interface
+
 - Dark and light themes.
 - Tab-based file navigation.
-- Integrated file preview and editing.
+- Integrated file preview.
 - Dedicated views for different file types.
 
 ## Documentation
@@ -48,18 +49,18 @@ A project Wiki is planned to provide detailed information about the application'
 
 In the meantime, the README and the project's source code provide the primary references for understanding and working with OpenJD Studio.
 
->[!WARNING]
->The Wiki could be released within 5 to 6 months
+> [!WARNING]
+> The Wiki is currently under development and is expected to be released within the next 5 to 6 months. This timeframe is an estimate and may change.
 
 ## Supported Platforms
 
 OpenJD Studio provides downloadable packages for the following platforms:
 
 | Platform | Available packages |
-| --- | --- |
-| macOS | DMG, ZIP |
-| Windows | NSIS installer |
-| Linux | AppImage, DEB |
+| -------- | ------------------ |
+| macOS    | DMG, ZIP           |
+| Windows  | NSIS installer     |
+| Linux    | AppImage, DEB      |
 
 All available downloads are published through [GitHub Releases](https://github.com/NikoWorks175/OpenJD-Studio/releases).
 
@@ -156,10 +157,10 @@ Windows and Linux use `electron-updater` to check for, download and install appl
 
 Each platform has its own update manifest:
 
-| Platform | Update manifest |
-| --- | --- |
-| Windows | `latest.yml` |
-| Linux | `latest-linux.yml` |
+| Platform | Update manifest    |
+| -------- | ------------------ |
+| Windows  | `latest.yml`       |
+| Linux    | `latest-linux.yml` |
 
 ### macOS
 
@@ -242,14 +243,14 @@ OpenJD-Studio/
 └── vite.config.js
 ```
 
-| Directory | Description |
-| --- | --- |
+| Directory   | Description                                |
+| ----------- | ------------------------------------------ |
 | `electron/` | Electron main process and preload scripts. |
-| `scripts/` | Release automation scripts. |
-| `src/` | Application interface and renderer logic. |
-| `build/` | Application build resources. |
-| `dist/` | Compiled frontend output. |
-| `release/` | Generated distribution packages. |
+| `scripts/`  | Release automation scripts.                |
+| `src/`      | Application interface and renderer logic.  |
+| `build/`    | Application build resources.               |
+| `dist/`     | Compiled frontend output.                  |
+| `release/`  | Generated distribution packages.           |
 
 The `dist/` and `release/` directories contain generated files. Development changes should normally be made in the source files.
 
@@ -257,15 +258,15 @@ The `dist/` and `release/` directories contain generated files. Development chan
 
 The application is built using the following main technologies:
 
-| Dependency | Purpose |
-| --- | --- |
-| Electron | Desktop application runtime. |
-| Vite | Frontend development and build system. |
-| Monaco Editor | Text editing and syntax highlighting. |
-| Vineflower | Java class decompilation. |
-| PDF.js | PDF document rendering. |
-| adm-zip | ZIP archive handling. |
-| electron-updater | Windows and Linux application updates. |
+| Dependency       | Purpose                                 |
+| ---------------- | --------------------------------------- |
+| Electron         | Desktop application runtime.            |
+| Vite             | Frontend development and build system.  |
+| Monaco Editor    | Text viewing and syntax highlighting.   |
+| Vineflower       | Java class decompilation.               |
+| PDF.js           | PDF document rendering.                 |
+| adm-zip          | ZIP archive handling.                   |
+| electron-updater | Windows and Linux application updates.  |
 | Electron Builder | Application packaging and distribution. |
 
 ## License
