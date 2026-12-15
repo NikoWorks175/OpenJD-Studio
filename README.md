@@ -48,6 +48,9 @@ A project Wiki is planned to provide detailed information about the application'
 
 In the meantime, the README and the project's source code provide the primary references for understanding and working with OpenJD Studio.
 
+>[!WARNING]
+>The Wiki could be released within 5 to 6 months
+
 ## Supported Platforms
 
 OpenJD Studio provides downloadable packages for the following platforms:
