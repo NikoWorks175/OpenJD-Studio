@@ -1,8 +1,14 @@
-&#x20;\<img width="1280" height="320" alt="bannerJD" src="[https://github.com/user-attachments/assets/47be0080-daeb-4344-8d78-0f3f47022476](https://github.com/user-attachments/assets/47be0080-daeb-4344-8d78-0f3f47022476)" />
+<p align="center">
+  <img width="1280" height="320" alt="bannerJD" src="https://github.com/user-attachments/assets/47be0080-daeb-4344-8d78-0f3f47022476" />
+</p>
 
 ---
 
-\<p align="center">   \<img src="[https://img.shields.io/github/v/release/NikoWorks175/OpenJD-Studio](https://img.shields.io/github/v/release/NikoWorks175/OpenJD-Studio)" />   \<img src="[https://img.shields.io/github/license/NikoWorks175/OpenJD-Studio?logo=apache&logoColor=white](https://img.shields.io/github/license/NikoWorks175/OpenJD-Studio?logo=apache\&logoColor=white)" />   \<img src="[https://img.shields.io/badge/Electron-45.7.0-47848F?logo=electron&logoColor=white](https://img.shields.io/badge/Electron-45.7.0-47848F?logo=electron\&logoColor=white)" /> \</p>
+<p align="center">
+  <img src="https://img.shields.io/github/v/release/NikoWorks175/OpenJD-Studio" />
+  <img src="https://img.shields.io/github/license/NikoWorks175/OpenJD-Studio?logo=apache&amp;logoColor=white" />
+  <img src="https://img.shields.io/badge/Electron-45.7.0-47848F?logo=electron&amp;logoColor=white" />
+</p>
 
 ---
 
